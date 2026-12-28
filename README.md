@@ -78,13 +78,6 @@ python3 tests/run_browser_tests.py
 # Open tests/out/test_suite.html in your browser to run all 28 checks
 ```
 
-## Deploying to GitHub Pages
-
-1. Push this repository to GitHub (branch `main`).
-2. In your repository settings, go to **Settings → Pages → Build and deployment → Source** and select **Deploy from a branch**.
-3. Choose branch **`main`** and folder **`/docs`**, then click **Save**.
-4. Whenever you change files in `src/`, run `python3 scripts/build.py` to regenerate `docs/index.html` and commit it.
-
 ## License & Third-Party Attribution
 
 - **PDF-Kniff** is licensed under the **Apache License, Version 2.0** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
