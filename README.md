@@ -2,6 +2,8 @@
 
 A self-contained, zero-trust, single-file browser application for modifying PDFs 100% locally with zero outbound network access — deployable directly to GitHub Pages or opened offline from disk.
 
+**Live App:** https://jmwoll.github.io/PDF-Kniff/
+
 ## Features
 
 - **Concatenate PDFs sequentially**: Drag and drop PDF files one after another (or select multiple at once) to append their pages into a single workspace.
