@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="__CSP_CONTENT__">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF-Kniff — Offline Self-Contained PDF Editor</title>
+  <style>__INLINE_CSS__</style>
+</head>
+<body>
+  <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon">+</div>
+      <div class="drop-overlay-title">Drop PDF files to append pages</div>
+      <div class="drop-overlay-sub">Processed 100% locally in your browser. Zero network calls.</div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">PK</span>
+        <span class="brand-name">PDF-Kniff</span>
+      </div>
+      <button id="btn-security-info" class="security-pill" type="button" title="View self-contained zero-trust security details">
+        <span class="dot-ok" aria-hidden="true"></span>
+        <span>Offline · Zero-Network CSP</span>
+      </button>
+    </div>
+
+    <div class="topbar-actions">
+      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple class="sr-only">
+      <button id="btn-add-files" class="btn btn-primary" type="button">+ Add PDFs</button>
+      <button id="btn-undo" class="btn" type="button" disabled title="Undo (Ctrl/Cmd+Z)">Undo</button>
+      <button id="btn-redo" class="btn" type="button" disabled title="Redo (Ctrl/Cmd+Shift+Z)">Redo</button>
+      <button id="btn-reverse" class="btn" type="button" disabled title="Reverse page order">Reverse</button>
+      <button id="btn-clear" class="btn btn-danger-ghost" type="button" disabled title="Clear workspace">Clear</button>
+    </div>
+  </header>
+
+  <section id="sources-bar" class="sources-bar hidden" aria-label="Loaded PDF files">
+    <span class="sources-label">Loaded PDFs:</span>
+    <div id="sources-list" class="sources-list"></div>
+  </section>
+
+  <section id="selection-bar" class="selection-bar hidden" aria-label="Selected pages actions">
+    <span id="selection-count" class="selection-count">0 selected</span>
+    <div class="selection-actions">
+      <button id="btn-sel-start" class="btn btn-sm" type="button">Move to Start</button>
+      <button id="btn-sel-left" class="btn btn-sm" type="button">Move Left</button>
+      <button id="btn-sel-right" class="btn btn-sm" type="button">Move Right</button>
+      <button id="btn-sel-end" class="btn btn-sm" type="button">Move to End</button>
+      <button id="btn-sel-rotate" class="btn btn-sm" type="button">Rotate 90°</button>
+      <button id="btn-sel-duplicate" class="btn btn-sm" type="button">Duplicate</button>
+      <button id="btn-sel-delete" class="btn btn-sm btn-danger" type="button">Delete Selected</button>
+      <button id="btn-sel-clear" class="btn btn-sm" type="button">Deselect</button>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <div id="empty-state" class="empty-state">
+      <div id="empty-dropzone" class="empty-dropzone" role="button" tabindex="0">
+        <div class="empty-icon" aria-hidden="true">PDF</div>
+        <h1>Drop PDFs here to start</h1>
+        <p>Drag &amp; drop one or multiple PDFs sequentially to concatenate, rearrange, delete, comment on pages, and export a minified PDF.</p>
+        <button id="btn-empty-pick" class="btn btn-primary btn-lg" type="button">Choose PDF Files</button>
+        <div class="empty-hints">
+          <span>Drag cards to reorder</span>
+          <span>Click any page to add comments</span>
+          <span>100% local · connect-src 'none'</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-grid" class="page-grid hidden" aria-label="PDF pages"></div>
+  </main>
+
+  <footer class="export-bar">
+    <div class="export-options">
+      <label class="toggle-opt" title="Garbage-collect deleted pages, deduplicate identical streams, recompress Flate streams, and pack into PDF 1.5 Object Streams">
+        <input id="opt-minify" type="checkbox" checked>
+        <span>Minify PDF</span>
+      </label>
+      <label class="toggle-opt" title="Remove XMP /Metadata streams and document /Info dictionary">
+        <input id="opt-strip-meta" type="checkbox">
+        <span>Strip Metadata</span>
+      </label>
+      <div class="filename-wrap">
+        <label for="export-filename" class="sr-only">Output filename</label>
+        <input id="export-filename" type="text" class="filename-input" value="pdf-kniff-output.pdf" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="export-right">
+      <div id="export-stats" class="export-stats">No pages loaded</div>
+      <button id="btn-export" class="btn btn-export" type="button" disabled>Export PDF</button>
+    </div>
+  </footer>
+
+  <!-- Comment & Page Inspector Modal -->
+  <div id="inspector-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inspector-title">
+    <div class="modal-backdrop" id="inspector-backdrop"></div>
+    <div class="modal-dialog inspector-dialog">
+      <div class="modal-header">
+        <div class="inspector-header-left">
+          <h2 id="inspector-title">Page 1</h2>
+          <span id="inspector-meta" class="inspector-meta"></span>
+        </div>
+        <div class="inspector-header-actions">
+          <button id="btn-insp-prev" class="btn btn-sm" type="button">← Prev</button>
+          <button id="btn-insp-next" class="btn btn-sm" type="button">Next →</button>
+          <button id="btn-insp-rotate" class="btn btn-sm" type="button">Rotate 90°</button>
+          <button id="btn-insp-close" class="btn btn-sm btn-primary" type="button">Done</button>
+        </div>
+      </div>
+
+      <div class="inspector-body">
+        <div class="inspector-stage-wrap">
+          <div class="inspector-tip">Click anywhere on the page to place a comment pin</div>
+          <div id="inspector-stage" class="inspector-stage">
+            <canvas id="inspector-canvas"></canvas>
+            <div id="inspector-pins" class="inspector-pins"></div>
+          </div>
+        </div>
+
+        <aside class="inspector-sidebar">
+          <div class="composer-card">
+            <h3 id="composer-heading">Add Comment</h3>
+            <div id="composer-coord" class="composer-coord">Click on the page to choose position (or use default top-left)</div>
+
+            <div class="field-row">
+              <label class="field-label" for="comment-type">Style</label>
+              <select id="comment-type" class="field-input">
+                <option value="Text">Sticky Note (PDF Comment Icon)</option>
+                <option value="FreeText">Visible Text Box (On-Page Callout)</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="comment-author">Author</label>
+              <input id="comment-author" type="text" class="field-input" value="PDF-Kniff" maxlength="80">
+            </div>
+
+            <div class="field-row">
+              <span class="field-label">Color</span>
+              <div id="color-swatches" class="color-swatches"></div>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="comment-text">Comment</label>
+              <textarea id="comment-text" class="field-textarea" rows="3" placeholder="Write your comment here..."></textarea>
+            </div>
+
+            <div class="composer-buttons">
+              <button id="btn-save-comment" class="btn btn-primary btn-sm" type="button">Add Comment</button>
+              <button id="btn-cancel-edit" class="btn btn-sm hidden" type="button">Cancel Edit</button>
+            </div>
+          </div>
+
+          <div class="comments-section">
+            <h3>Page Comments (<span id="comments-count">0</span>)</h3>
+            <div id="comments-list" class="comments-list"></div>
+          </div>
+
+          <div id="existing-comments-section" class="comments-section hidden">
+            <h3>Existing PDF Comments</h3>
+            <div id="existing-comments-list" class="comments-list"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security Info Modal -->
+  <div id="security-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="security-title">
+    <div class="modal-backdrop" id="security-backdrop"></div>
+    <div class="modal-dialog security-dialog">
+      <div class="modal-header">
+        <h2 id="security-title">Self-Contained Zero-Trust Architecture</h2>
+        <button id="btn-security-close" class="btn btn-sm btn-primary" type="button">Close</button>
+      </div>
+      <div class="security-body">
+        <p><strong>PDF-Kniff</strong> runs entirely inside this single HTML file with zero external resources and zero network access.</p>
+        <ul class="security-list">
+          <li><strong>Hardened CSP:</strong> <code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>worker-src 'none'</code>, <code>frame-src 'none'</code>, <code>base-uri 'none'</code>, <code>form-action 'none'</code>, and build-time SHA-256 hashes for inline script &amp; style.</li>
+          <li><strong>Zero External Origins:</strong> No CDNs, no web fonts, no analytics, no outbound <code>fetch</code> or <code>XMLHttpRequest</code> calls.</li>
+          <li><strong>Own PDF Manipulation Engine:</strong> Concatenation, reordering, deletion, Unicode commenting, and lossless minification are implemented in our own zero-dependency JS engine.</li>
+          <li><strong>Audited Frozen Renderer:</strong> Mozilla <code>pdfjs-dist@3.11.174</code> is frozen in-place strictly for <code>&lt;canvas&gt;</code> rendering, with every network, worker, dynamic-script, and <code>eval</code>/<code>Function</code> call removed and audited (see <code>vendor/pdfjs/AUDIT.md</code>).</li>
+        </ul>
+        <div class="csp-preview">
+          <div class="csp-preview-label">Active CSP Meta Policy</div>
+          <pre id="active-csp-text"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>__INLINE_JS__</script>
+</body>
+</html>
